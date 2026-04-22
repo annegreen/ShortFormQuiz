@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>말랑말랑 AI 저작권 퀴즈</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 가독성이 좋고 둥글둥글한 Jua 폰트 적용 */
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+        
+        :root {
+            --bg-color: #e0f2fe;
+            --primary: #fbbf24;
+            --secondary: #60a5fa;
+            --accent: #f472b6;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 100%);
+            color: #1e293b;
+            overflow-x: hidden;
+            letter-spacing: 0.5px;
+        }
+
+        .quiz-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 4px solid #fff;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+        }
+
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid #f1f5f9;
+            background-color: #f8fafc;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-5px);
+            background-color: #fff;
+            border-color: #60a5fa;
+            box-shadow: 0 10px 20px rgba(96, 165, 250, 0.2);
+        }
+
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #166534 !important;
+        }
+
+        .wrong {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .float-anim {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .btn-pop:active {
+            transform: scale(0.95);
+        }
+
+        /* 텍스트 가독성을 위한 그림자 효과 */
+        .text-shadow-sm {
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- 배경 장식 -->
+    <div class="fixed top-10 left-10 text-7xl opacity-40 float-anim">☁️</div>
+    <div class="fixed bottom-20 right-10 text-7xl opacity-40 float-anim" style="animation-delay: 1s;">🌟</div>
+    <div class="fixed top-1/3 right-5 text-5xl opacity-30 float-anim" style="animation-delay: 2s;">🎈</div>
+
+    <div id="game-container" class="relative w-full max-w-2xl z-10">
+        
+        <!-- 시작 화면 -->
+        <div id="start-screen" class="quiz-card p-12 text-center border-b-[12px] border-blue-200">
+            <div class="mb-8 inline-block p-8 bg-blue-50 rounded-full text-7xl float-anim">🤖</div>
+            <h1 class="text-6xl font-bold mb-6 text-blue-600 tracking-wider">안녕! AI 퀴즈</h1>
+            <p class="text-2xl text-slate-600 mb-10 leading-relaxed">
+                어린이 숏폼 크리에이터라면 꼭 알아야 할<br>
+                <span class="text-blue-500">저작권</span>과 <span class="text-orange-500">인터넷 예절</span> 공부!
+            </p>
+            <button onclick="startGame()" class="btn-pop bg-blue-500 hover:bg-blue-400 text-white font-bold py-6 px-16 rounded-full text-4xl shadow-[0_10px_0_0_#2563eb] active:shadow-none active:translate-y-2 transition-all">
+                게임 시작!
+            </button>
+        </div>
+
+        <!-- 퀴즈 화면 -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6 px-6">
+                <div class="bg-blue-500 text-white px-6 py-2 rounded-2xl shadow-md">
+                    <span id="question-number" class="text-2xl">문제 1</span>
+                </div>
+                <div class="bg-white px-6 py-2 rounded-2xl border-4 border-orange-100 shadow-sm">
+                    <span id="score-display" class="text-2xl font-bold text-orange-500">내 점수: 0점</span>
+                </div>
+            </div>
+            
+            <!-- 진행 바 -->
+            <div class="w-full bg-white h-6 rounded-full mb-8 shadow-inner p-1.5 border-2 border-blue-100">
+                <div id="progress" class="bg-gradient-to-r from-blue-400 to-blue-600 h-full rounded-full w-0 transition-all duration-500"></div>
+            </div>
+
+            <div class="quiz-card p-10 md:p-14 relative overflow-hidden border-b-[12px] border-slate-200">
+                <!-- 질문 -->
+                <h2 id="question-text" class="text-3xl md:text-4xl font-bold mb-12 leading-tight text-slate-800 text-shadow-sm">
+                    질문을 불러오고 있어요...
+                </h2>
+
+                <!-- 보기 -->
+                <div id="options-container" class="space-y-5"></div>
+
+                <!-- 결과 팝업 -->
+                <div id="explanation-container" class="hidden absolute inset-0 bg-white/98 flex flex-col items-center justify-center p-10 text-center z-20">
+                    <div id="result-emoji" class="text-9xl mb-6">✅</div>
+                    <p id="result-text" class="text-4xl font-bold mb-6"></p>
+                    <div class="bg-slate-50 p-6 rounded-3xl mb-8 border-2 border-slate-100">
+                        <p id="explanation-text" class="text-2xl text-slate-600 leading-snug"></p>
+                    </div>
+                    <button onclick="nextQuestion()" class="bg-blue-500 hover:bg-blue-400 text-white font-bold py-5 px-14 rounded-full text-3xl shadow-lg hover:scale-105 transition-all">
+                        다음 문제 클릭!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 최종 결과 화면 -->
+        <div id="result-screen" class="hidden quiz-card p-14 text-center border-b-[12px] border-orange-200">
+            <div class="text-9xl mb-8">🎊</div>
+            <h2 class="text-5xl font-bold mb-6 text-slate-800">모두 다 풀었어요!</h2>
+            <div class="bg-yellow-50 py-8 rounded-3xl mb-10 border-4 border-yellow-100">
+                <p class="text-3xl mb-2 text-slate-600">나의 점수는?</p>
+                <span id="final-score" class="text-7xl text-orange-500 font-bold">100</span><span class="text-4xl text-orange-500 font-bold">점!</span>
+            </div>
+            <div id="rank-message" class="text-2xl text-slate-500 mb-12 px-4 leading-relaxed">
+                메시지 로딩 중...
+            </div>
+            <button onclick="location.reload()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-5 px-12 rounded-full text-3xl shadow-[0_8px_0_0_#334155] active:shadow-none active:translate-y-2 transition-all">
+                처음부터 다시 하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 사운드 효과 (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                // 띵동댕~ (도-솔-도)
+                const now = audioCtx.currentTime;
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.1); // G5
+                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.2); // C6
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                osc.start();
+                osc.stop(now + 0.6);
+            } else {
+                // 우우웅~
+                const now = audioCtx.currentTime;
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start();
+                osc.stop(now + 0.4);
+            }
+        }
+
+        const quizData = [
+            {
+                question: "친구가 그린 그림을 내 마음대로 복사해서 AI에게 공부시켜도 될까요?",
+                options: ["네! 공부하는 거니까 괜찮아요.", "안 돼요! 친구의 허락을 받아야 해요."],
+                correct: 1,
+                explanation: "다른 사람의 작품을 쓸 때는 꼭 주인에게 물어봐야 해요. 친구의 마음을 존중해주는 것이 우선이에요!"
+            },
+            {
+                question: "AI가 그려준 그림을 '내가 직접 그렸어'라고 거짓말을 하면 어떻게 될까요?",
+                options: [
+                    "상관없어요. 내가 명령했으니까요.",
+                    "안 돼요! AI가 만들었다고 정직하게 말해야 해요.",
+                    "아무도 모르게 비밀로 하면 괜찮아요."
+                ],
+                correct: 1,
+                explanation: "멋진 크리에이터는 항상 정직해요! AI의 도움을 받았다면 솔직하게 말하는 것이 훨씬 당당하고 멋지답니다."
+            },
+            {
+                question: "싫어하는 친구의 얼굴을 AI로 이상하게 합성해서 영상을 만들면 어떨까요?",
+                options: [
+                    "재미있는 장난이라 괜찮아요.",
+                    "친구에게 상처를 주는 행동이라 절대 안 돼요.",
+                    "친구가 모르면 상관없어요."
+                ],
+                correct: 1,
+                explanation: "다른 사람의 얼굴을 마음대로 고치는 것은 매우 큰 실례예요. 나쁜 '딥페이크'가 될 수 있으니 절대 하면 안 돼요!"
+            },
+            {
+                question: "AI가 알려주는 정보는 무조건 다 믿어도 될까요?",
+                options: [
+                    "네! 컴퓨터니까 항상 정답만 말해요.",
+                    "아니요! AI도 틀린 정보를 말할 수 있어요."
+                ],
+                correct: 1,
+                explanation: "가끔 AI도 사실이 아닌 것을 진짜처럼 말할 때가 있어요(할루시네이션). 항상 진짜인지 한 번 더 확인해보는 습관이 필요해요!"
+            },
+            {
+                question: "AI로 숏폼을 만들 때 가장 중요한 마음가짐은 무엇일까요?",
+                options: [
+                    "무조건 많이, 빨리 만들기",
+                    "남의 영상을 비슷하게 따라 하기",
+                    "나만의 창의적인 생각과 정직함을 담기"
+                ],
+                correct: 2,
+                explanation: "AI는 여러분을 도와주는 도구일 뿐이에요! 여러분의 반짝이는 아이디어와 정직한 마음이 있어야 진짜 멋진 영상이 탄생해요."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function startGame() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = quizData[currentQuestion];
+            document.getElementById('question-number').innerText = `문제 ${currentQuestion + 1}`;
+            document.getElementById('question-text').innerText = q.question;
+            document.getElementById('score-display').innerText = `내 점수: ${score}점`;
+            
+            const progress = ((currentQuestion) / quizData.length) * 100;
+            document.getElementById('progress').style.width = `${progress}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            document.getElementById('explanation-container').classList.add('hidden');
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn btn-pop w-full text-left p-7 rounded-[30px] text-2xl font-bold shadow-sm';
+                btn.innerText = `${idx + 1}. ${opt}`;
+                btn.onclick = () => checkAnswer(idx, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx, btn) {
+            if (answered) return;
+            answered = true;
+
+            const q = quizData[currentQuestion];
+            const allBtns = document.querySelectorAll('.option-btn');
+            const emojiEl = document.getElementById('result-emoji');
+            
+            if (idx === q.correct) {
+                playSound('correct');
+                btn.classList.add('correct');
+                emojiEl.innerText = "⭕";
+                document.getElementById('result-text').innerText = "와! 정답이에요!";
+                document.getElementById('result-text').className = "text-5xl font-bold mb-6 text-green-500";
+                score += 20;
+            } else {
+                playSound('wrong');
+                btn.classList.add('wrong');
+                allBtns[q.correct].classList.add('correct');
+                emojiEl.innerText = "❌";
+                document.getElementById('result-text').innerText = "아차차! 틀렸어요.";
+                document.getElementById('result-text').className = "text-5xl font-bold mb-6 text-red-500";
+            }
+
+            document.getElementById('explanation-text').innerText = q.explanation;
+            setTimeout(() => {
+                document.getElementById('explanation-container').classList.remove('hidden');
+                document.getElementById('explanation-container').classList.add('flex');
+            }, 600);
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            
+            let msg = "";
+            if (score === 100) msg = "당신은 최고의 정직 크리에이터! 🌟\n친구들에게도 이 멋진 지식을 나눠주세요!";
+            else if (score >= 60) msg = "참 잘했어요! 👍\n조금만 더 주의하면 완벽한 AI 전문가가 될 거예요!";
+            else msg = "다시 한 번 도전해볼까요? 💪\n정직하고 안전하게 AI를 사용하는 법을 다시 배워봐요!";
+            
+            document.getElementById('rank-message').innerText = msg;
+        }
+    </script>
+</body>
+</html>
